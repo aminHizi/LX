@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+dist/
+
+# People's notes and their transcriptions stay on this machine
+server/eval/pages/
+server/eval/results/
