@@ -25,6 +25,7 @@ export function convertPage(file, signal) {
   form.append('file', file)
   return post('/api/convert', { body: form, signal })
 }
+export const convertSample = (signal) => post('/api/sample', { signal })
 export const compileBody = (body, signal) => post('/api/compile', json(body, signal))
 export const exportBody = (body) => post('/api/export', json(body))
 

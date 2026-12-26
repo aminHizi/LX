@@ -3,6 +3,11 @@
 Turn a photo of handwritten notes into an editable LaTeX document. The page, the LaTeX and the
 PDF sit side by side, and the parts that were hard to read are highlighted for you to check.
 
+![A handwritten page becomes LaTeX and a PDF. A smudged exponent is highlighted, corrected from 3 to 2, and the PDF updates.](docs/demo.gif)
+
+To try it without a Gemini key, start the app and choose **Try a sample page**. The sample's two
+readings were written in advance; the highlighting, compiling and editing are the real thing.
+
 ## Run it
 
 You need Docker, Python 3.13 and Node 22. Commands are for PowerShell.

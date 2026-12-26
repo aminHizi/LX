@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-export default function Upload({ onFile, error }) {
+export default function Upload({ onFile, onSample, error }) {
   const [over, setOver] = useState(false)
   const drop = (e) => {
     e.preventDefault()
@@ -26,6 +26,10 @@ export default function Upload({ onFile, error }) {
         <strong>Choose a page or drop it here</strong>
         <span>JPG, PNG, WebP or PDF, up to 15 MB</span>
       </label>
+      <p className="sample">
+        <button type="button" className="quiet" onClick={onSample}>Try a sample page</button>
+        <span className="small">No Gemini key needed</span>
+      </p>
       {error && <p className="notice error" role="alert">{error}</p>}
       <p className="small">Your page is sent to Google Gemini to be read.</p>
     </main>

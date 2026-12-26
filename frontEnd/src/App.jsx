@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import Upload from './components/Upload.jsx'
-import { base64ToBytes, compileBody, convertPage, exportBody, saveFile } from './lib/api.js'
+import { base64ToBytes, compileBody, convertPage, convertSample, exportBody, saveFile } from './lib/api.js'
 
 const Editor = lazy(() => import('./components/Editor.jsx'))
 const PdfView = lazy(() => import('./components/PdfView.jsx'))
@@ -47,21 +47,18 @@ export default function App() {
     setStatus(''); setNote(''); setFailure(''); setReading(false); setView('latex')
   }
 
-  const open = async (file) => {
+  const start = async (getSource, read, intro = '') => {
     reset()
-    if (file.size > MAX_BYTES) return setFailure('That file is over 15 MB. Try a smaller photo.')
     const controller = new AbortController()
     request.current = controller
     setReading(true)
     try {
-      const isPdf = file.type === 'application/pdf'
-      setSource(isPdf
-        ? { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) }
-        : { name: file.name, url: URL.createObjectURL(file) })
-      const r = await convertPage(file, controller.signal)
+      setSource(await getSource())
+      const r = await read(controller.signal)
       compiled.current = r.body
       setBody(r.body)
       show(r.compile)
+      setNote(intro)
       if (r.truncated) setNote('This file was too long to read in one go, so the end is missing. Try fewer pages.')
       else if (!r.checked) setNote('This page could only be read once, so doubtful spots may not be marked. Check it carefully.')
       else if (r.repairs) setNote('The LaTeX was corrected automatically so it would compile. Give it a quick read.')
@@ -73,8 +70,20 @@ export default function App() {
     setReading(false)
   }
 
+  const open = (file) => {
+    if (file.size > MAX_BYTES) return setFailure('That file is over 15 MB. Try a smaller photo.')
+    start(async () => file.type === 'application/pdf'
+      ? { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) }
+      : { name: file.name, url: URL.createObjectURL(file) },
+    (signal) => convertPage(file, signal))
+  }
+
+  const openSample = () => start(
+    () => ({ name: 'sample-page.png', url: '/sample-page.png' }), convertSample,
+    'This sample uses readings prepared in advance. One exponent is smudged: is it a 2 or a 3?')
+
   // Free the photo when it is replaced.
-  useEffect(() => () => { if (source?.url) URL.revokeObjectURL(source.url) }, [source])
+  useEffect(() => () => { if (source?.url?.startsWith('blob:')) URL.revokeObjectURL(source.url) }, [source])
 
   // Recompile shortly after typing stops. A newer edit cancels the older request.
   useEffect(() => {
@@ -117,7 +126,7 @@ export default function App() {
     }
   }
 
-  if (!source) return <Upload onFile={open} error={failure} />
+  if (!source) return <Upload onFile={open} onSample={openSample} error={failure} />
 
   const statusText = {
     compiling: 'Updating PDF', stale: 'Updating PDF', ok: 'PDF is up to date',

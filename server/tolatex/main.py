@@ -8,7 +8,8 @@ from pydantic import BaseModel, Field
 from . import config
 from .engines import Engine, EngineError, default_engine
 from .latex import export_document
-from .pipeline import convert
+from .pipeline import Conversion, convert
+from .sample import SampleEngine
 from .sandbox import CompileResult, SandboxUnavailable, compile_body
 
 log = logging.getLogger(__name__)
@@ -73,6 +74,10 @@ def to_out(result: CompileResult | None) -> CompileOut:
     return CompileOut(status="ok", pdf_base64=base64.b64encode(result.pdf).decode())
 
 
+def conversion_out(c: Conversion) -> ConvertOut:
+    return ConvertOut(body=c.body, compile=to_out(c.result), repairs=c.repairs, truncated=c.truncated, checked=c.checked)
+
+
 @app.get("/api/health")
 def health():
     return {"ok": True}
@@ -91,7 +96,12 @@ async def convert_page(file: UploadFile = File(...), engine: Engine = Depends(ge
     except EngineError as e:
         log.warning("convert failed: %s (%r)", e, e.__cause__)
         raise HTTPException(502, str(e)) from e
-    return ConvertOut(body=c.body, compile=to_out(c.result), repairs=c.repairs, truncated=c.truncated, checked=c.checked)
+    return conversion_out(c)
+
+
+@app.post("/api/sample")
+async def convert_sample() -> ConvertOut:
+    return conversion_out(await convert(SampleEngine(), b"", "image/png"))
 
 
 @app.post("/api/compile")

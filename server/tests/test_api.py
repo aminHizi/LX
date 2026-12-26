@@ -58,3 +58,12 @@ def test_compile_error_carries_line_and_context(client, monkeypatch):
 
 def test_export(client):
     assert r"\begin{document}" in client.post("/api/export", json={"body": "x"}).json()["tex"]
+
+
+def test_sample_marks_the_smudged_exponent_without_a_key(client, monkeypatch):
+    monkeypatch.setattr(pipeline.convert, "__defaults__", (lambda body: CompileResult(pdf=b"%PDF"),))
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "")
+    main.app.dependency_overrides.clear()
+    r = client.post("/api/sample").json()
+    assert r["body"].count(r"\unsure{") == 1
+    assert r"x^{\unsure{3}} e^{3x}" in r["body"]
